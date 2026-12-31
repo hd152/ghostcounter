@@ -44,7 +44,7 @@ Open the address it prints and sign in with `local-dev-password`.
 
 ## License
 
-Copyright (C) 2026 Hans Davenport
+Copyright (C) 2026 Tom Davenport
 
 GhostCounter is free software: you can redistribute it and/or modify it under the
 terms of the GNU General Public License as published by the Free Software
