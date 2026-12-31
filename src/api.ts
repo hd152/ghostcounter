@@ -270,7 +270,7 @@ async function deleteSite(env: Env, id: number) {
 
 async function login(request: Request, env: Env): Promise<Response> {
 	if (!passwordConfigured(env)) {
-		throw new ApiError(503, "Set the ADMIN_PASSWORD secret to at least 12 characters first.");
+		throw new ApiError(503, "Set the ADMIN_PASSWORD secret to at least 5 characters first.");
 	}
 	const ip = request.headers.get("CF-Connecting-IP") ?? "local";
 	const { success } = await env.LOGIN_LIMIT.limit({ key: ip });

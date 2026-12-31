@@ -1,4 +1,5 @@
 // GhostCounter: <script async src="https://YOUR-HOST/count.js" data-site="CODE"></script>
+// SPDX-License-Identifier: GPL-3.0-or-later · https://github.com/hd152/ghostcounter
 // No cookies, nothing stored on the visitor's device unless they opt out.
 (() => {
 	const script = document.currentScript;

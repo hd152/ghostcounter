@@ -6,5 +6,6 @@ dist/
 !.dev.vars.example
 .env*
 !.env.example
+settings.json
 *.log
 .DS_Store

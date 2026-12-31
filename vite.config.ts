@@ -32,6 +32,11 @@ export default defineConfig({
 				rules: { "import/no-namespace": "off" },
 			},
 			{
+				// Run from the command line.
+				files: ["scripts/**"],
+				rules: { "no-console": "off" },
+			},
+			{
 				// Workers Logs captures console output from the Worker.
 				files: ["src/**"],
 				rules: {

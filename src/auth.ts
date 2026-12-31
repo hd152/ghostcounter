@@ -1,6 +1,6 @@
 const COOKIE = "gc_session";
 const SESSION_SECONDS = 30 * 86_400;
-const MIN_PASSWORD_LENGTH = 12;
+const MIN_PASSWORD_LENGTH = 5;
 
 const encoder = new TextEncoder();
 

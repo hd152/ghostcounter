@@ -1,8 +1,13 @@
 {
 	"name": "ghostcounter",
+	"version": "1.0.0",
 	"private": true,
+	"description": "Cookie-free web analytics for all your sites, on Cloudflare's free plan",
+	"license": "GPL-3.0-or-later",
+	"repository": "github:hd152/ghostcounter",
 	"type": "module",
 	"scripts": {
+		"postinstall": "node scripts/setup.mjs",
 		"dev": "npm run db:local && cf dev",
 		"db:local": "cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --local",
 		"build": "cf build",
