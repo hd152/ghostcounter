@@ -1,7 +1,12 @@
 import { bindings, defineConfig, triggers } from "cf/config";
 import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
-export default defineConfig({
+// Paste the ID that `npx cf d1 create --name ghostcounter` prints.
+const PRODUCTION_DATABASE = "b14df252-c120-45ee-9ce1-da485ea24306";
+// Only names a file under .cloudflare/ on this computer.
+const LOCAL_DATABASE = "00000000-0000-4000-8000-000000000001";
+
+export default defineConfig(({ mode }) => ({
 	worker: {
 		name: "ghostcounter",
 		compatibilityDate: "2026-12-17",
@@ -17,10 +22,12 @@ export default defineConfig({
 			issues: { enabled: true },
 		},
 		env: {
-			// Add the ID that `cf d1 create` prints: { name: ..., id: "..." }
-			DB: bindings.d1({ name: "ghostcounter" }),
+			DB: bindings.d1({
+				name: "ghostcounter",
+				id: mode === "production" ? PRODUCTION_DATABASE : LOCAL_DATABASE,
+			}),
 			// IANA time zone that decides when a day starts, e.g. "Europe/London".
-			TIMEZONE: bindings.text("UTC"),
+			TIMEZONE: bindings.text("America/Los_Angeles"),
 			// Dashboard password. At least 12 characters.
 			ADMIN_PASSWORD: bindings.secret(),
 			HIT_LIMIT: bindings.rateLimit({
@@ -33,4 +40,4 @@ export default defineConfig({
 			}),
 		},
 	},
-});
+}));

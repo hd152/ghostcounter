@@ -54,8 +54,7 @@ function parseSite(body: Record<string, unknown>): {
 	name: string;
 	domain: string;
 } {
-	const text = (key: string) =>
-		typeof body[key] === "string" ? body[key].trim() : "";
+	const text = (key: string) => (typeof body[key] === "string" ? body[key].trim() : "");
 	// Accept a pasted URL as well as a bare domain.
 	const domain = text("domain")
 		.toLowerCase()
@@ -68,14 +67,13 @@ function parseSite(body: Record<string, unknown>): {
 	return { domain, name: text("name").slice(0, 100) || domain };
 }
 
-function parseRange(
-	params: URLSearchParams,
-	today: number,
-): { from: number; to: number } {
+function parseRange(params: URLSearchParams, today: number): { from: number; to: number } {
+	const days = Number(params.get("days") ?? 0);
+	if (Number.isInteger(days) && days >= 1 && days <= MAX_RANGE_DAYS) {
+		return { from: today - days + 1, to: today };
+	}
 	const to = params.has("to") ? isoToDay(params.get("to")!) : today;
-	const from = params.has("from")
-		? isoToDay(params.get("from")!)
-		: today - 29;
+	const from = params.has("from") ? isoToDay(params.get("from")!) : today - 29;
 	if (from === null || to === null || from > to) {
 		throw new ApiError(400, "That date range isn't valid.");
 	}
@@ -158,20 +156,16 @@ async function siteStats(
 	id: number,
 	params: URLSearchParams,
 	today: number,
+	currentHour: number,
 ) {
 	const { from, to } = parseRange(params, today);
 	const site = await getSite(env, id);
 	const length = to - from + 1;
-	const live =
-		to > site.rolled_through ? await liveSummary(env.DB, site) : null;
-	const liveRows = (live?.rows ?? []).filter(
-		(row) => row.day >= from && row.day <= to,
-	);
+	const live = to > site.rolled_through ? await liveSummary(env.DB, site) : null;
+	const liveRows = (live?.rows ?? []).filter((row) => row.day >= from && row.day <= to);
 
 	const lists = DIMS.filter((dim) => dim !== "total");
-	const [totals, ...past] = await env.DB.batch<
-		Counts & { dim: string; day: number; key: string }
-	>([
+	const [totals, ...past] = await env.DB.batch<Counts & { dim: string; day: number; key: string }>([
 		// Reaches back one period further, to compare against.
 		env.DB.prepare(
 			"SELECT day, views, visitors FROM stats WHERE site_id = ? AND dim = 'total' AND day BETWEEN ? AND ?",
@@ -199,10 +193,7 @@ async function siteStats(
 	const merged = Object.fromEntries(
 		lists.map((dim, index) => {
 			const counts = new Map<string, Counts>();
-			const rows = [
-				...past[index]!.results,
-				...liveRows.filter((row) => row.dim === dim),
-			];
+			const rows = [...past[index]!.results, ...liveRows.filter((row) => row.dim === dim)];
 			for (const { key, views, visitors } of rows) {
 				const entry = counts.get(key) ?? { views: 0, visitors: 0 };
 				entry.views += views;
@@ -226,11 +217,10 @@ async function siteStats(
 		// Leave the comparison out when it would be unfair: the site is newer than
 		// the earlier period, or today's few hours would be set against a full day.
 		previous:
-			site.created_day <= from - length && !(length === 1 && to === today)
-				? previous
-				: null,
+			site.created_day <= from - length && !(length === 1 && to === today) ? previous : null,
 		daily,
-		hourly: Array.from({ length: 24 }, (_, index) => {
+		// Today stops at the current hour rather than dropping to zero.
+		hourly: Array.from({ length: from === today ? currentHour + 1 : 24 }, (_, index) => {
 			const key = String(index).padStart(2, "0");
 			const found = hour!.find((row) => row.key === key);
 			return { views: found?.views ?? 0, visitors: found?.visitors ?? 0 };
@@ -241,7 +231,7 @@ async function siteStats(
 
 async function createSite(env: Env, request: Request, today: number) {
 	const { name, domain } = parseSite(await readBody(request));
-	const base = domain.replace(/[^a-z0-9]+/g, "-").slice(0, 40);
+	const base = domain.replaceAll(/[^a-z0-9]+/g, "-").slice(0, 40);
 	const { results } = await env.DB.prepare(
 		"SELECT code FROM sites WHERE code = ?1 OR code LIKE ?1 || '-%'",
 	)
@@ -272,9 +262,7 @@ async function updateSite(env: Env, request: Request, id: number) {
 async function deleteSite(env: Env, id: number) {
 	await getSite(env, id);
 	// Renaming frees the code; the hourly job removes the data.
-	await env.DB.prepare(
-		"UPDATE sites SET deleted = 1, code = '~' || id WHERE id = ?",
-	)
+	await env.DB.prepare("UPDATE sites SET deleted = 1, code = '~' || id WHERE id = ?")
 		.bind(id)
 		.run();
 	return { ok: true };
@@ -282,10 +270,7 @@ async function deleteSite(env: Env, id: number) {
 
 async function login(request: Request, env: Env): Promise<Response> {
 	if (!passwordConfigured(env)) {
-		throw new ApiError(
-			503,
-			"Set the ADMIN_PASSWORD secret to at least 12 characters first.",
-		);
+		throw new ApiError(503, "Set the ADMIN_PASSWORD secret to at least 12 characters first.");
 	}
 	const ip = request.headers.get("CF-Connecting-IP") ?? "local";
 	const { success } = await env.LOGIN_LIMIT.limit({ key: ip });
@@ -293,16 +278,10 @@ async function login(request: Request, env: Env): Promise<Response> {
 		throw new ApiError(429, "Too many attempts. Wait a minute and try again.");
 	}
 	const { password } = await readBody(request);
-	if (
-		typeof password !== "string" ||
-		!(await passwordMatches(env, password))
-	) {
+	if (typeof password !== "string" || !(await passwordMatches(env, password))) {
 		throw new ApiError(401, "That password isn't right.");
 	}
-	return json(
-		{ ok: true },
-		{ headers: { "Set-Cookie": await createSession(request, env) } },
-	);
+	return json({ ok: true }, { headers: { "Set-Cookie": await createSession(request, env) } });
 }
 
 async function route(request: Request, env: Env): Promise<Response> {
@@ -319,16 +298,13 @@ async function route(request: Request, env: Env): Promise<Response> {
 		return login(request, env);
 	}
 	if (endpoint === "POST /api/logout") {
-		return json(
-			{ ok: true },
-			{ headers: { "Set-Cookie": clearSession(request) } },
-		);
+		return json({ ok: true }, { headers: { "Set-Cookie": clearSession(request) } });
 	}
 	if (!passwordConfigured(env) || !(await hasSession(request, env))) {
 		throw new ApiError(401, "Sign in to continue.");
 	}
 
-	const { day: today } = localTime(new Date(), env.TIMEZONE);
+	const { day: today, hour } = localTime(new Date(), env.TIMEZONE);
 	if (endpoint === "GET /api/sites") {
 		return json(await listSites(env, url.searchParams, today));
 	}
@@ -341,7 +317,7 @@ async function route(request: Request, env: Env): Promise<Response> {
 		const id = Number(match[1]);
 		if (match[2]) {
 			if (method === "GET") {
-				return json(await siteStats(env, id, url.searchParams, today));
+				return json(await siteStats(env, id, url.searchParams, today, hour));
 			}
 		} else if (method === "PATCH") {
 			return json(await updateSite(env, request, id));

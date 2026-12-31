@@ -20,10 +20,7 @@ function formatter(timeZone: string): Intl.DateTimeFormat {
 }
 
 /** The local calendar day (as days since 1970-01-01) and hour in a time zone. */
-export function localTime(
-	date: Date,
-	timeZone: string,
-): { day: number; hour: number } {
+export function localTime(date: Date, timeZone: string): { day: number; hour: number } {
 	const parts: Record<string, number> = {};
 	for (const { type, value } of formatter(timeZone).formatToParts(date)) {
 		parts[type] = Number(value);

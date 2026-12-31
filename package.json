@@ -3,13 +3,13 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"dev": "cf dev",
+		"dev": "npm run db:local && cf dev",
+		"db:local": "cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --local",
 		"build": "cf build",
 		"deploy": "cf deploy",
 		"check": "cf workers types && vp check",
 		"format": "vp fmt",
-		"test": "vp test",
-		"typecheck": "cf workers types && vp check --no-fmt --no-lint"
+		"test": "vp test run"
 	},
 	"devDependencies": {
 		"@cloudflare/oxlint-config": "0.3.0",

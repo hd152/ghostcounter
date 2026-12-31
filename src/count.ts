@@ -1,10 +1,5 @@
 import { localTime } from "./time.ts";
-import {
-	deviceFromWidth,
-	isBot,
-	parseUserAgent,
-	visitorHash,
-} from "./visitor.ts";
+import { deviceFromWidth, isBot, parseUserAgent, visitorHash } from "./visitor.ts";
 
 const GIF = Uint8Array.from(
 	atob("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"),
@@ -92,9 +87,7 @@ export async function handleCount(
 	}
 	// Only accept hits sent from the site's own pages, so that others can't
 	// skew the numbers by copying the snippet.
-	const source = hostOf(
-		request.headers.get("Origin") ?? request.headers.get("Referer"),
-	);
+	const source = hostOf(request.headers.get("Origin") ?? request.headers.get("Referer"));
 	if (!belongsTo(source, site.domain)) {
 		return reply(request, 403);
 	}
@@ -114,9 +107,7 @@ export async function handleCount(
 	const ref = refHost || (rawRef.includes("://") ? "" : rawRef.slice(0, 100));
 	const { browser, os } = parseUserAgent(userAgent);
 	const country = request.headers.get("CF-IPCountry") ?? "";
-	const id = Number(
-		crypto.getRandomValues(new BigUint64Array(1))[0]! >> 12n,
-	);
+	const id = Number(crypto.getRandomValues(new BigUint64Array(1))[0]! >> 12n);
 
 	const insert = env.DB.prepare(
 		"INSERT INTO hits (site_id, day, id, hour, visitor, event, path, ref, campaign, browser, os, device, country) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",

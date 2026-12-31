@@ -8,6 +8,7 @@ export default defineConfig({
 			miniflare: {
 				bindings: {
 					ADMIN_PASSWORD: "test-password-123",
+					TIMEZONE: "UTC",
 					TEST_MIGRATIONS: await readD1Migrations("migrations"),
 				},
 			},

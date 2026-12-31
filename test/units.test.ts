@@ -21,10 +21,26 @@ describe("localTime", () => {
 
 describe("user agents", () => {
 	it.each([
-		["Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15", "Safari", "macOS"],
-		["Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/140.0 Mobile/15E148 Safari/604.1", "Chrome", "iOS"],
-		["Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0", "Edge", "Windows"],
-		["Mozilla/5.0 (Linux; Android 15; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36", "Samsung Internet", "Android"],
+		[
+			"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15",
+			"Safari",
+			"macOS",
+		],
+		[
+			"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/140.0 Mobile/15E148 Safari/604.1",
+			"Chrome",
+			"iOS",
+		],
+		[
+			"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0",
+			"Edge",
+			"Windows",
+		],
+		[
+			"Mozilla/5.0 (Linux; Android 15; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36",
+			"Samsung Internet",
+			"Android",
+		],
 	])("recognises %s", (userAgent, browser, os) => {
 		expect(parseUserAgent(userAgent)).toEqual({ browser, os });
 		expect(isBot(userAgent)).toBe(false);
@@ -34,6 +50,12 @@ describe("user agents", () => {
 		expect(isBot("Mozilla/5.0 (Linux; Android 10; CUBOT X30) Chrome/140")).toBe(false);
 	});
 	it("groups screen widths", () => {
-		expect([390, 820, 1920, 0, Number.NaN].map(deviceFromWidth)).toEqual(["Phone", "Tablet", "Desktop", "", ""]);
+		expect([390, 820, 1920, 0, Number.NaN].map(deviceFromWidth)).toEqual([
+			"Phone",
+			"Tablet",
+			"Desktop",
+			"",
+			"",
+		]);
 	});
 });

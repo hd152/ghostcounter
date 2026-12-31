@@ -8,10 +8,7 @@ export function passwordConfigured(env: Env): boolean {
 	return (env.ADMIN_PASSWORD ?? "").length >= MIN_PASSWORD_LENGTH;
 }
 
-export async function passwordMatches(
-	env: Env,
-	attempt: string,
-): Promise<boolean> {
+export async function passwordMatches(env: Env, attempt: string): Promise<boolean> {
 	// Hashing first gives equal lengths, which timingSafeEqual requires.
 	const [expected, actual] = await Promise.all(
 		[env.ADMIN_PASSWORD, attempt].map((text) =>
@@ -37,10 +34,7 @@ function cookie(request: Request, value: string, maxAge: number): string {
 	return `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secure}`;
 }
 
-export async function createSession(
-	request: Request,
-	env: Env,
-): Promise<string> {
+export async function createSession(request: Request, env: Env): Promise<string> {
 	const expires = String(Math.floor(Date.now() / 1000) + SESSION_SECONDS);
 	const signature = await crypto.subtle.sign(
 		"HMAC",

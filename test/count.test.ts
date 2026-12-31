@@ -3,9 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { addSite, hit, ORIGIN, send } from "./helpers.ts";
 
 async function savedHits(siteId: number) {
-	const { results } = await env.DB.prepare(
-		"SELECT * FROM hits WHERE site_id = ? ORDER BY path",
-	)
+	const { results } = await env.DB.prepare("SELECT * FROM hits WHERE site_id = ? ORDER BY path")
 		.bind(siteId)
 		.all();
 	return results;
@@ -47,10 +45,7 @@ describe("/count", () => {
 
 	it("keeps sources that are named in the link", async () => {
 		const site = await addSite("named.example");
-		await hit(
-			{ s: site.code, p: "/", r: "newsletter" },
-			{ origin: "https://named.example" },
-		);
+		await hit({ s: site.code, p: "/", r: "newsletter" }, { origin: "https://named.example" });
 		expect(await savedHits(site.id)).toMatchObject([{ ref: "newsletter" }]);
 	});
 
@@ -88,9 +83,7 @@ describe("/count", () => {
 		const site = await addSite("flood.example");
 		const options = { origin: "https://flood.example", ip: "198.51.100.9" };
 		const responses = await Promise.all(
-			Array.from({ length: 150 }, (_, i) =>
-				hit({ s: site.code, p: `/${i}` }, options),
-			),
+			Array.from({ length: 150 }, (_, i) => hit({ s: site.code, p: `/${i}` }, options)),
 		);
 		expect(responses.some((response) => response.status === 429)).toBe(true);
 		expect((await savedHits(site.id)).length).toBeLessThanOrEqual(120);
@@ -98,10 +91,7 @@ describe("/count", () => {
 
 	it("never stores the IP address", async () => {
 		const site = await addSite("private.example");
-		await hit(
-			{ s: site.code, p: "/" },
-			{ origin: "https://private.example", ip: "203.0.113.77" },
-		);
+		await hit({ s: site.code, p: "/" }, { origin: "https://private.example", ip: "203.0.113.77" });
 		expect(JSON.stringify(await savedHits(site.id))).not.toContain("203.0.113");
 	});
 });

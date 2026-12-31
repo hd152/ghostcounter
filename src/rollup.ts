@@ -109,13 +109,7 @@ export async function liveSummary(
 			.prepare(
 				"INSERT OR REPLACE INTO live (site_id, rolled_through, created, expires, data) VALUES (?, ?, ?, ?, ?)",
 			)
-			.bind(
-				site.id,
-				site.rolled_through,
-				now,
-				now + lifetime,
-				JSON.stringify(rows),
-			)
+			.bind(site.id, site.rolled_through, now, now + lifetime, JSON.stringify(rows))
 			.run();
 	}
 	return { rows, created: now };
@@ -135,18 +129,11 @@ export async function runMaintenance(env: Env, now: Date): Promise<void> {
 
 	let budget = SITE_DAYS_PER_RUN;
 	for (const site of behind) {
-		for (
-			let day = site.rolled_through + 1;
-			day < today && budget > 0;
-			day++, budget--
-		) {
+		for (let day = site.rolled_through + 1; day < today && budget > 0; day++, budget--) {
 			// A batch is a transaction, so a failed run is simply retried next hour.
-			// oxlint-disable-next-line no-await-in-loop -- days must finish in order
 			await db.batch([
 				db.prepare(ROLLUP_SQL).bind(site.id, day),
-				db
-					.prepare("UPDATE sites SET rolled_through = ? WHERE id = ?")
-					.bind(day, site.id),
+				db.prepare("UPDATE sites SET rolled_through = ? WHERE id = ?").bind(day, site.id),
 				db
 					.prepare("DELETE FROM hits WHERE site_id = ? AND day <= ?")
 					.bind(site.id, day - RAW_DAYS_KEPT),

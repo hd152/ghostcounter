@@ -1,7 +1,4 @@
-import {
-	createExecutionContext,
-	waitOnExecutionContext,
-} from "cloudflare:test";
+import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import worker from "../src/index.ts";
 
@@ -11,11 +8,7 @@ export const CHROME =
 
 export async function send(request: Request): Promise<Response> {
 	const ctx = createExecutionContext();
-	const response = await worker.fetch(
-		request as Parameters<typeof worker.fetch>[0],
-		env,
-		ctx,
-	);
+	const response = await worker.fetch(request as Parameters<typeof worker.fetch>[0], env, ctx);
 	await waitOnExecutionContext(ctx);
 	return response;
 }
@@ -27,10 +20,7 @@ interface HitOptions {
 	country?: string;
 }
 
-export function hit(
-	params: Record<string, string>,
-	options: HitOptions = {},
-): Promise<Response> {
+export function hit(params: Record<string, string>, options: HitOptions = {}): Promise<Response> {
 	const headers = new Headers({
 		"User-Agent": options.userAgent ?? CHROME,
 		"CF-Connecting-IP": options.ip ?? "192.0.2.1",

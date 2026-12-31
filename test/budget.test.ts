@@ -16,7 +16,10 @@ async function billed(action: () => Promise<unknown>) {
 		total.written += result.meta.rows_written;
 		return result;
 	};
-	const statement = Object.getPrototypeOf(env.DB.prepare("SELECT 1"));
+	const statement = Object.getPrototypeOf(env.DB.prepare("SELECT 1")) as Record<
+		"all" | "run",
+		(this: unknown) => Promise<D1Result>
+	>;
 	const { all, run } = statement;
 	const { batch } = env.DB;
 	const spies = [
@@ -57,12 +60,8 @@ it("reads at most 25 rows per hit for today's summary, then reuses it", async ()
 
 it("summarises a day of 1,000 hits in a few hundred writes", async () => {
 	await env.DB.prepare(INSERT).bind(3).run();
-	await env.DB.prepare(
-		"INSERT INTO sites VALUES (3, 'x', 'x', 'x', 1, 0, 0)",
-	).run();
-	const cost = await billed(() =>
-		runMaintenance(env, new Date(2 * 86_400_000)),
-	);
+	await env.DB.prepare("INSERT INTO sites VALUES (3, 'x', 'x', 'x', 1, 0, 0)").run();
+	const cost = await billed(() => runMaintenance(env, new Date(2 * 86_400_000)));
 	expect(cost.read).toBeLessThan(25_000);
 	expect(cost.written).toBeGreaterThan(30);
 	expect(cost.written).toBeLessThan(200);

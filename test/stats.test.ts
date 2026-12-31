@@ -1,7 +1,8 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vite-plus/test";
 import { KEYS_PER_DAY, OTHER, runMaintenance } from "../src/rollup.ts";
-import { addSite, api, hit, type TestSite } from "./helpers.ts";
+import { addSite, api, hit } from "./helpers.ts";
+import type { TestSite } from "./helpers.ts";
 
 interface Row {
 	key: string;
@@ -42,9 +43,7 @@ describe("stats", () => {
 			{ key: "/", views: 2, visitors: 1 },
 			{ key: "/about", views: 1, visitors: 1 },
 		]);
-		expect(before.body.breakdowns.event).toEqual([
-			{ key: "signup", views: 1, visitors: 1 },
-		]);
+		expect(before.body.breakdowns.event).toEqual([{ key: "signup", views: 1, visitors: 1 }]);
 
 		await runMaintenance(env, new Date(Date.now() + DAY_MS));
 		const after = await api<Stats>("GET", `/sites/${site.id}/stats`);
@@ -55,8 +54,7 @@ describe("stats", () => {
 		const quiet = await addSite("quiet.example");
 		const busy = await addSite("hectic.example");
 		const viewsToday = async (site: TestSite) =>
-			(await api<Stats>("GET", `/sites/${site.id}/stats`)).body.daily.at(-1)
-				?.views;
+			(await api<Stats>("GET", `/sites/${site.id}/stats`)).body.daily.at(-1)?.views;
 		await insertHits(quiet, today, 10, 2);
 		await insertHits(busy, today, 1000, 2);
 		expect([await viewsToday(quiet), await viewsToday(busy)]).toEqual([10, 1000]);
@@ -78,8 +76,7 @@ describe("stats", () => {
 		const { body } = await api<{
 			sites: { id: number; views: number; trend: number[] }[];
 		}>("GET", "/sites");
-		const views = (id: number) =>
-			body.sites.find((site) => site.id === id)?.views;
+		const views = (id: number) => body.sites.find((site) => site.id === id)?.views;
 		expect(views(a.id)).toBe(1);
 		// Days before the site existed count as summarised, so they're not read raw.
 		expect(views(b.id)).toBe(0);
@@ -102,9 +99,7 @@ describe("stats", () => {
 		expect(results).toHaveLength(KEYS_PER_DAY + 1);
 		expect(results[0]).toEqual({ key: OTHER, views: 300 });
 
-		const raw = await env.DB.prepare(
-			"SELECT DISTINCT day FROM hits WHERE site_id = ?",
-		)
+		const raw = await env.DB.prepare("SELECT DISTINCT day FROM hits WHERE site_id = ?")
 			.bind(site.id)
 			.all();
 		expect(raw.results).toEqual([{ day: today - 1 }]);
@@ -126,6 +121,14 @@ describe("stats", () => {
 			.bind(site.id)
 			.first("n");
 		expect(left).toBe(0);
+	});
+
+	it("ends today's hours at the current one", async () => {
+		const site = await addSite("hours.example");
+		const hours = async (query: string) =>
+			(await api<Stats>("GET", `/sites/${site.id}/stats?${query}`)).body.hourly.length;
+		expect(await hours("days=1")).toBe(new Date().getUTCHours() + 1);
+		expect(await hours("from=2026-01-01&to=2026-01-01")).toBe(24);
 	});
 
 	it("rejects bad ranges", async () => {
